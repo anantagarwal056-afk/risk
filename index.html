@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Multi-Asset Risk Calculator</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background:#0f172a;
+    color:#e5e7eb;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    margin:0;
+}
+.box {
+    background:#020617;
+    padding:20px;
+    border-radius:10px;
+    width:330px;
+    box-shadow:0 0 20px rgba(0,0,0,0.6);
+}
+h2 {
+    text-align:center;
+    color:#38bdf8;
+}
+label {
+    margin-top:10px;
+    display:block;
+    font-size:14px;
+}
+input, select {
+    width:100%;
+    padding:8px;
+    margin-top:4px;
+    border-radius:6px;
+    border:none;
+    outline:none;
+}
+button {
+    width:100%;
+    margin-top:15px;
+    padding:10px;
+    background:#38bdf8;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+.result {
+    margin-top:15px;
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+}
+.note {
+    margin-top:8px;
+    font-size:11px;
+    color:#94a3b8;
+    text-align:center;
+}
+.marquee {
+    margin-top:10px;
+    background:#020617;
+    color:#facc15;
+    font-size:12px;
+    padding:6px;
+    border-radius:6px;
+    overflow:hidden;
+    white-space:nowrap;
+}
+.marquee span {
+    display:inline-block;
+    padding-left:100%;
+    animation: scroll 10s linear infinite;
+}
+@keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+</style>
+</head>
+
+<body>
+<div class="box">
+<h2>Risk Calculator</h2>
+
+<div class="marquee">
+    <span>⚠ If both Lot Size and Risk Amount are filled, MANUAL LOT will be used</span>
+</div>
+
+<label>Instrument</label>
+<select id="symbol">
+    <option value="XAU">XAUUSD (1 lot = 100 oz)</option>
+    <option value="XAG">XAGUSD (1 lot = 5000 oz)</option>
+    <option value="EUR">EURUSD (1 lot = 100,000 units)</option>
+    <option value="BTC">BTCUSD (1 lot = 1 BTC)</option>
+</select>
+
+<label>Entry Price</label>
+<input type="number" id="entry" step="0.0001">
+
+<label>Stop Loss Price</label>
+<input type="number" id="sl" step="0.0001">
+
+<label>Lot Size (Manual)</label>
+<input type="number" id="lot" step="0.01">
+
+<label>Risk Amount ($)</label>
+<input type="number" id="risk" step="1">
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="result" id="result">—</div>
+<div class="note">Uses standard MT5 contract sizes</div>
+</div>
+
+<script>
+function calculate() {
+    const sym = document.getElementById("symbol").value;
+    const entry = parseFloat(document.getElementById("entry").value);
+    const sl = parseFloat(document.getElementById("sl").value);
+    const lotInput = parseFloat(document.getElementById("lot").value);
+    const risk = parseFloat(document.getElementById("risk").value);
+
+    if (isNaN(entry) || isNaN(sl)) {
+        document.getElementById("result").innerText = "Invalid price input";
+        return;
+    }
+
+    const diff = Math.abs(entry - sl);
+    let lossPerLot;
+
+    if (sym === "XAU") lossPerLot = diff * 100;
+    if (sym === "XAG") lossPerLot = diff * 5000;
+    if (sym === "EUR") lossPerLot = (diff / 0.0001) * 10;
+    if (sym === "BTC") lossPerLot = diff;
+
+    // Manual lot has priority
+    if (!isNaN(lotInput) && lotInput > 0) {
+        const loss = lossPerLot * lotInput;
+        document.getElementById("result").innerText =
+            `Loss: $${loss.toFixed(2)} (Manual Lot)`;
+        return;
+    }
+
+    // Auto lot sizing
+    if (!isNaN(risk) && risk > 0) {
+        const lot = risk / lossPerLot;
+        document.getElementById("result").innerText =
+            `Lot Size: ${lot.toFixed(3)} (Auto Risk)`;
+        return;
+    }
+
+    document.getElementById("result").innerText =
+        "Enter either Lot Size or Risk Amount";
+}
+</script>
+</body>
+</html>
